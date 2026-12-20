@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lutie 路帖 · Illustrated maps of your journeys</title>
+<meta name="description" content="See how Lutie turns a GPX track or a travel itinerary into an illustrated map. Explore examples from Sai Kung and Dali.">
+<style>
+:root{--paper:#f7f8fa;--ink:#1a1d24;--secondary:#555e6b;--line:#dce0e6;--coral:#ff5449;--radius:12px;--size:56px;--gap:24px;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:0 clamp(20px,5vw,64px)}
+button,input{font:inherit;cursor:pointer;color:inherit}
+button{background:none;min-height:44px;border:0;border-radius:var(--radius);font-weight:600;padding:0;transition:background-color .2s}
+button:hover{background:#e8ecf1}
+button:active{opacity:.78}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+header,footer,.row,.logo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:76px;border-bottom:1px solid var(--line)}
+.logo{gap:8px;font-size:24px;font-weight:800;letter-spacing:-1px}
+.logo span{font-size:16px;letter-spacing:0;margin-left:2px}
+.logo svg{width:34px;height:34px}
+header button{font-size:14px;padding:0 8px}
+header button span{margin-left:4px;font-size:18px}
+.showcase{display:grid;grid-template-areas:'intro' 'trips' 'art' 'styles';gap:18px 7%;padding:32px 0}
+.intro{grid-area:intro}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(34px,8vw,min(40px,var(--size)));line-height:1.05;letter-spacing:-.055em;text-wrap:balance}
+h1 em{font-style:normal;position:relative;display:inline-block;white-space:nowrap}
+h1 svg{position:absolute;left:0;bottom:-.1em;width:100%;height:.15em;color:var(--coral);z-index:-1}
+p,footer,figcaption{color:var(--secondary)}
+.intro p{margin-top:20px;max-width:46ch;font-size:16px;line-height:1.55;letter-spacing:-.01em}
+.trips{grid-area:trips;display:flex;padding:4px;background:#e8ebef;border-radius:calc(var(--radius) + 4px)}
+.trips button{flex:1;font-size:14px;color:var(--secondary);display:flex;gap:8px;align-items:center;justify-content:center}
+.trips svg{width:20px;height:20px}
+.trips button[aria-pressed=true]{background:var(--white);box-shadow:0 2px 6px #10172014;color:var(--ink)}
+.trips button[aria-pressed=true] svg{color:#bf302a}
+.trips button:hover{color:var(--ink)}
+.styles{grid-area:styles}
+.row{font-size:14px;margin-bottom:10px}
+#label{color:var(--secondary)}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.choices button{border-radius:var(--radius);padding:4px;background:var(--white);border:2px solid transparent;box-shadow:0 2px 6px #1017200b}
+.choices button[aria-pressed=true]{border-color:var(--coral)}
+.choices button:hover{box-shadow:0 0 0 2px #69737c}
+.choices img{display:block;width:100%;aspect-ratio:1.18;object-fit:cover;border-radius:calc(var(--radius) * .6)}
+figure{grid-area:art;align-self:center;min-width:0}
+.sheet{background:var(--white);padding:8px;border-radius:calc(var(--radius) + 6px);box-shadow:0 1px 3px #19243212,0 16px 44px #13233512}
+.map{--pos:25%;position:relative;aspect-ratio:4/5;isolation:isolate;background:#f4f1ea;border-radius:var(--radius);overflow:hidden}
+.map img{position:absolute;width:100%;height:100%;inset:0;display:block;pointer-events:none;user-select:none}
+#base{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+#divider{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;transform:translateX(-50%);background:var(--white);box-shadow:0 0 8px #1a1d2470}
+#handle{position:absolute;left:clamp(22px,var(--pos),100% - 22px);top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;background:var(--white);border-radius:50%;width:44px;height:44px;box-shadow:0 2px 12px #1a1d2455}
+#split{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.map:focus-within{outline:3px solid var(--ink);outline-offset:3px}
+figcaption{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;margin-top:16px;font-size:14px}
+footer{border-top:1px solid var(--line);font-size:12px;flex-wrap:wrap;padding:20px 0 28px}
+#status:empty{display:none}
+#status{font-size:14px;text-align:center;padding:8px}
+dialog{max-width:min(460px,92%);color:var(--ink);padding:28px;border:0;border-radius:16px}
+dialog::backdrop{background:#12182480}
+dialog h2{font-size:28px;letter-spacing:-.04em}
+dialog p{margin:16px 0}
+dialog button{padding:0 24px;background:var(--ink);color:var(--white)}
+dialog button:hover{background:#363c47}
+@media(min-width:760px){header{height:88px}.showcase{grid-template-columns:1fr 48%;grid-template-areas:'intro art' 'trips art' 'styles art';grid-template-rows:1.35fr 52px 1fr;row-gap:var(--gap);padding:48px 0;min-height:min(790px,calc(100svh - 160px))}.intro{align-self:end}.styles{align-self:start}.trips,.styles{width:100%;max-width:400px}h1{font-size:clamp(40px,4.6vw,var(--size));line-height:1.03;text-wrap:initial}h1 em{display:table}h1 span{display:block}.intro p{max-width:40ch}figure{width:100%;max-width:510px;justify-self:end}}
+@media(min-width:1100px){.intro p{font-size:18px}.showcase{row-gap:calc(var(--gap) + 8px)}.sheet{padding:12px}}
+@media(max-width:360px){.trips button{font-size:13px;gap:4px}.logo span{display:none}.choices{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main data-pid="page">
+<header data-pid="header">
+<div class="logo" data-pid="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="var(--coral)"/><path d="M9 26c-2-4 2-7 7-7s10-2 10-7" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="10" cy="26" r="3.2" fill="white"/><path d="M26 6c-7 0-6.3 7.4 0 12 6.3-4.6 7-12 0-12Z" fill="white"/><circle cx="26" cy="11" r="2" fill="var(--coral)"/></svg>Lutie <span lang="zh">路帖</span></div>
+<button data-pid="about-button" id="about" aria-haspopup="dialog">How it works <span aria-hidden="true">↗</span></button>
+</header>
+<section class="showcase" data-pid="showcase" aria-labelledby="title">
+<div class="intro" data-pid="intro">
+<h1 id="title" data-pid="headline"><span>Turn your route</span> into a map <em>worth keeping.<svg aria-hidden="true" viewBox="0 0 320 12" preserveAspectRatio="none"><path d="M3 9Q135 -2 316 6" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/></svg></em></h1>
+<p data-pid="description">Lutie is a WeChat Mini Program that turns a GPS track or a list of stops into an illustrated map. Add photos from your trip, then share it as a poster or a short video.</p>
+</div>
+<div class="trips" role="group" aria-label="Sample trip" data-pid="trips">
+<button type="button" data-pid="sai-kung" data-trip="trail" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m2 19 8-15 8 15H2Zm12-8 3-4 6 12h-5M7 10l3 2 2-2"/></svg>Sai Kung hike</button>
+<button type="button" data-pid="dali" data-trip="food" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg>Dali road trip</button>
+</div>
+<figure data-pid="map-example">
+<div class="sheet"><div class="map" id="map" data-pid="comparison">
+<img id="art" data-pid="illustration" src="trail-poster.webp" alt="Illustrated coastal trail in Sai Kung, Hong Kong" width="900" height="1125">
+<img id="base" data-pid="original" src="trail-before.webp" alt="Original route and elevation profile" width="900" height="1125">
+<div aria-hidden="true" id="divider"></div><span id="handle" aria-hidden="true"><svg viewBox="0 0 28 24" width="28" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7-5 5 5 5M18 7l5 5-5 5"/></svg></span>
+<input type="range" min="0" max="100" value="25" id="split" data-pid="slider" aria-label="Original map visible" aria-describedby="hint">
+</div></div>
+<figcaption id="hint" data-pid="hint">Drag the slider to compare the original and the illustration.</figcaption>
+<p id="status" role="status" aria-live="polite"></p>
+</figure>
+<div class="styles" data-pid="styles"><div class="row"><strong>Choose a style</strong><span id="label" aria-live="polite">Travel poster</span></div>
+<div class="choices" role="group" aria-label="Illustration style">
+<button data-pid="poster" data-style="poster" aria-label="Travel poster" aria-pressed="true"><img data-pid="poster-thumb" src="trail-poster.webp" alt=""></button>
+<button data-pid="qinglv" data-style="qinglv" aria-label="Chinese landscape" aria-pressed="false"><img data-pid="qinglv-thumb" src="trail-qinglv.webp" alt=""></button>
+<button data-pid="dopamine" data-style="dopamine" aria-label="Watercolor" aria-pressed="false"><img data-pid="watercolor-thumb" src="trail-dopamine.webp" alt=""></button>
+<button data-pid="storybook" data-style="storybook" aria-label="Storybook" aria-pressed="false"><img data-pid="storybook-thumb" src="trail-storybook.webp" alt=""></button>
+</div></div>
+</section>
+<footer data-pid="footer"><span>AI illustrations for travel keepsakes. Use a trail guide for navigation.</span><span>Map data © OpenStreetMap contributors</span></footer>
+<dialog id="details" aria-labelledby="how" data-pid="how-it-works"><h2 id="how" data-pid="how-title">How Lutie works</h2>
+<p><b>Start with a trip.</b> Import a GPX file from a hike or paste an itinerary. Check your stops and move any pin that needs adjusting.</p>
+<p><b>Pick a style.</b> Lutie plots the route from map data and uses AI to illustrate the landscape. You can turn photos into stickers for the places you visited.</p>
+<p><b>Keep a copy.</b> Save your map as a poster or share a short video that follows your route.</p>
+<p>The examples here use a 14 km hike in Sai Kung and a three-day trip around Erhai Lake in Dali.</p>
+<form method="dialog"><button data-pid="close" autofocus>Back to maps</button></form></dialog>
+</main>
+<script type="application/json" id="pocket-tweaks">[
+{"name":"--coral","type":"color","label":"Accent","value":"#ff5449"},
+{"name":"--size","type":"range","label":"Headline size","min":44,"max":64,"step":2,"unit":"px","value":56},
+{"name":"--radius","type":"range","label":"Corners","min":4,"max":20,"step":2,"unit":"px","value":12},
+{"name":"split","type":"range","label":"Original map (%)","min":0,"max":100,"step":1,"value":25}]
+</script>
+<script>
+const el = id => document.getElementById(id);
+const split = el('split');
+const statusBox = el('status');
+window.onerror = () => {statusBox.textContent = 'The comparison could not load. Please reload the page.'};
+function slide(){
+  el('map').style.setProperty('--pos',split.value+'%');
+  split.setAttribute('aria-valuetext',split.value+'% original map');
+}
+split.oninput = slide;
+slide();
+addEventListener('pocket:tweak', event => {
+  if(event.detail.name==='split'){split.value=event.detail.value;slide()}
+});
+el('about').onclick=()=>el('details').showModal();
+const trips = [...document.querySelectorAll('[data-trip]')];
+const styles = [...document.querySelectorAll('[data-style]')];
+let trip = 'trail';
+let style = 'poster';
+let renderId = 0;
+async function show(){
+  const id = ++renderId;
+  const hiking = trip==='trail';
+  const art = el('art');
+  const base = el('base');
+  trips.forEach(button=>button.setAttribute('aria-pressed',button.dataset.trip===trip));
+  for(const button of styles){
+    const name = button.dataset.style;
+    button.setAttribute('aria-pressed',name===style);
+    if(name===style) el('label').textContent=button.getAttribute('aria-label');
+    button.firstElementChild.src = `${trip}-${name}.webp`;
+  }
+  statusBox.textContent='';
+  const loading = setTimeout(()=>{if(id===renderId) statusBox.textContent='Loading map…'},300);
+  art.alt = `${el('label').textContent} illustration of ${hiking?'the Sai Kung coast in Hong Kong':'a road trip around Erhai Lake in Dali'}`;
+  base.alt = hiking?'Original GPS route and elevation profile':'Original map of eight stops in Dali';
+  art.src = `${trip}-${style}.webp`;
+  base.src = `${trip}-before.webp`;
+  try{
+    await Promise.all([base.decode(),art.decode()]);
+    if(id===renderId) statusBox.textContent='';
+  }catch{
+    if(id===renderId) statusBox.textContent='Map unavailable. Select another example or reload.';
+  }finally{clearTimeout(loading)}
+}
+for(const button of trips) button.onclick=()=>{trip=button.dataset.trip;show()};
+for(const button of styles) button.onclick=()=>{style=button.dataset.style;if(+split.value>85){split.value=25;slide()}show()};
+show();
+</script>
+</body>
+</html>
